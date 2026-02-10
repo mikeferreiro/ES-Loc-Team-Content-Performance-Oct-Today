@@ -105,7 +105,7 @@
 
         .table-header {
             display: grid;
-            grid-template-columns: 1fr 150px 150px 180px;
+            grid-template-columns: 1fr 150px 150px;
             background: #1a1a1a;
             color: white;
             font-family: 'Bebas Neue', sans-serif;
@@ -125,7 +125,7 @@
 
         .table-row {
             display: grid;
-            grid-template-columns: 1fr 150px 150px 180px;
+            grid-template-columns: 1fr 150px 150px;
             padding: 1.5rem 2rem;
             border-bottom: 2px solid #e0e0e0;
             transition: all 0.2s;
@@ -243,26 +243,6 @@
             display: block;
         }
 
-        .progress-bar-container {
-            width: 100%;
-            height: 10px;
-            background: #e0e0e0;
-            border-radius: 5px;
-            overflow: hidden;
-        }
-
-        .progress-bar-fill {
-            height: 100%;
-            background: repeating-linear-gradient(
-                45deg,
-                #0066ff,
-                #0066ff 10px,
-                #0055dd 10px,
-                #0055dd 20px
-            );
-            transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
-        }
-
         .rank-badge {
             display: inline-block;
             width: 35px;
@@ -315,11 +295,6 @@
                 padding: 1rem 1.5rem;
             }
 
-            .table-header span:last-child,
-            .table-row > *:last-child {
-                display: none;
-            }
-
             .metric-tabs {
                 width: 100%;
             }
@@ -340,11 +315,6 @@
             .table-row {
                 grid-template-columns: 1fr 100px;
                 padding: 1rem;
-            }
-
-            .table-header span:nth-child(3),
-            .table-row > *:nth-child(3) {
-                display: none;
             }
 
             .stat-card-value {
@@ -399,7 +369,6 @@
                     <span>Title</span>
                     <span>Conversion</span>
                     <span>Starts</span>
-                    <span>Barra de Progreso</span>
                 </div>
                 <div id="finishTableBody"></div>
             </div>
@@ -526,16 +495,12 @@
                     </div>
                     <div class="metric-value conversion-value">${(book.conversion * 100).toFixed(0)}%</div>
                     <div class="metric-value starts-value">${book.starts.toLocaleString()}</div>
-                    <div class="progress-bar-container">
-                        <div class="progress-bar-fill" style="width: ${book.conversion * 100}%"></div>
-                    </div>
                 </div>
             `).join('');
         }
 
         function renderStarts() {
             const tbody = document.getElementById('startsTableBody');
-            // Sort by starts descending (highest to lowest)
             const sortedBooks = [...booksData].sort((a, b) => b.starts - a.starts);
             tbody.innerHTML = sortedBooks.map((book, index) => `
                 <div class="table-row table-row-starts">
@@ -585,7 +550,7 @@
 
         // Tab switching
         document.querySelectorAll('.metric-tab').forEach(tab => {
-            tab.addEventListener('click', (e) => {
+            tab.addEventListener('click', () => {
                 document.querySelectorAll('.metric-tab').forEach(t => t.classList.remove('active'));
                 tab.classList.add('active');
                 
