@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ES Content Performance</title>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Instrument+Sans:wght@400;600&family=Bebas+Neue&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Instrument Sans', sans-serif;
+            background: #fef8ed;
+            color: #1a1a1a;
+            overflow-x: hidden;
+        }
+
+        .noise-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.03'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 4rem 3rem;
+        }
+
+        .masthead {
+            border-bottom: 8px solid #1a1a1a;
+            padding-bottom: 2rem;
+            margin-bottom: 3rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        .logo-section h1 {
+            font-family: 'Archivo Black', sans-serif;
+            font-size: 4.5rem;
+            line-height: 0.85;
+            letter-spacing: -3px;
+            text-transform: uppercase;
+            color: #1a1a1a;
+        }
+
+        .date-stamp {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.5rem;
+            letter-spacing: 2px;
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            color: #ff4500;
+        }
+
+        .metric-tabs {
+            display: inline-flex;
+            border: 3px solid #1a1a1a;
+            background: white;
+            margin-bottom: 3rem;
+            flex-wrap: wrap;
+        }
+
+        .metric-tab {
+            font-family: 'Bebas Neue', sans-serif;
+            padding: 1rem 2rem;
+            border: none;
+            background: transparent;
+            font-size: 1.3rem;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-right: 3px solid #1a1a1a;
+            white-space: nowrap;
+        }
+
+        .metric-tab:last-child {
+            border-right: none;
+        }
+
+        .metric-tab:hover {
+            background: #fff5e6;
+        }
+
+        .metric-tab.active {
+            background: #ff4500;
+            color: white;
+        }
+
+        .content-table {
+            border: 4px solid #1a1a1a;
+            background: white;
+            overflow: hidden;
+        }
+
+        .table-header {
+            display: grid;
+            grid-template-columns: 1fr 150px 150px 180px;
+            background: #1a1a1a;
+            color: white;
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.2rem;
+            letter-spacing: 1px;
+            padding: 1.5rem 2rem;
+            border-bottom: 3px solid #1a1a1a;
+        }
+
+        .table-header-starts {
+            grid-template-columns: 1fr 200px;
+        }
+
+        .table-header-audio {
+            grid-template-columns: 1fr 200px 150px;
+        }
+
+        .table-row {
+            display: grid;
+            grid-template-columns: 1fr 150px 150px 180px;
+            padding: 1.5rem 2rem;
+            border-bottom: 2px solid #e0e0e0;
+            transition: all 0.2s;
+            align-items: center;
+        }
+
+        .table-row-starts {
+            grid-template-columns: 1fr 200px;
+        }
+
+        .table-row-audio {
+            grid-template-columns: 1fr 200px 150px;
+        }
+
+        .table-row:hover {
+            background: #fff5e6;
+            transform: translateX(5px);
+        }
+
+        .table-row:nth-child(odd) {
+            background: #fafafa;
+        }
+
+        .table-row:nth-child(odd):hover {
+            background: #fff5e6;
+        }
+
+        .book-title {
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .metric-value {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.8rem;
+            letter-spacing: 0.5px;
+        }
+
+        .conversion-value {
+            color: #0066ff;
+        }
+
+        .starts-value {
+            color: #00cc66;
+        }
+
+        .rating-value {
+            color: #ff4500;
+        }
+
+        .narrator-badge {
+            display: inline-block;
+            padding: 0.3rem 0.8rem;
+            background: #1a1a1a;
+            color: white;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-radius: 3px;
+        }
+
+        .narrator-alberto { background: #ff4500; }
+        .narrator-bryan { background: #0066ff; }
+        .narrator-vale { background: #9d4edd; }
+        .narrator-jhenny { background: #00cc66; }
+        .narrator-valeria { background: #ff6b6b; }
+        .narrator-katherine { background: #f4c430; color: #1a1a1a; }
+
+        .stats-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .stat-card {
+            border: 3px solid #1a1a1a;
+            background: white;
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .stat-card:hover {
+            transform: translate(-6px, -6px);
+            box-shadow: 6px 6px 0 #1a1a1a;
+        }
+
+        .stat-card-value {
+            font-family: 'Archivo Black', sans-serif;
+            font-size: 4rem;
+            letter-spacing: -2px;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-card-label {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.2rem;
+            letter-spacing: 1px;
+            color: #666;
+        }
+
+        .decorative-line {
+            height: 4px;
+            background: #1a1a1a;
+            margin: 3rem 0;
+        }
+
+        .view-mode {
+            display: none;
+        }
+
+        .view-mode.active {
+            display: block;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 10px;
+            background: #e0e0e0;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: repeating-linear-gradient(
+                45deg,
+                #0066ff,
+                #0066ff 10px,
+                #0055dd 10px,
+                #0055dd 20px
+            );
+            transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .rank-badge {
+            display: inline-block;
+            width: 35px;
+            height: 35px;
+            background: #1a1a1a;
+            color: white;
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.2rem;
+            line-height: 35px;
+            text-align: center;
+            margin-right: 1rem;
+            border-radius: 50%;
+        }
+
+        .rank-badge.top3 {
+            background: #ff4500;
+            transform: scale(1.1);
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(30px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .table-row {
+            animation: slideUp 0.4s ease-out both;
+        }
+
+        .table-row:nth-child(1) { animation-delay: 0.05s; }
+        .table-row:nth-child(2) { animation-delay: 0.1s; }
+        .table-row:nth-child(3) { animation-delay: 0.15s; }
+        .table-row:nth-child(4) { animation-delay: 0.2s; }
+        .table-row:nth-child(5) { animation-delay: 0.25s; }
+
+        @media (max-width: 1024px) {
+            .logo-section h1 {
+                font-size: 3rem;
+            }
+            
+            .table-header,
+            .table-row {
+                grid-template-columns: 1fr 120px 120px;
+                font-size: 0.9rem;
+                padding: 1rem 1.5rem;
+            }
+
+            .table-header span:last-child,
+            .table-row > *:last-child {
+                display: none;
+            }
+
+            .metric-tabs {
+                width: 100%;
+            }
+
+            .metric-tab {
+                flex: 1;
+                border-right: none;
+                border-bottom: 3px solid #1a1a1a;
+            }
+
+            .metric-tab:last-child {
+                border-bottom: none;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .table-header,
+            .table-row {
+                grid-template-columns: 1fr 100px;
+                padding: 1rem;
+            }
+
+            .table-header span:nth-child(3),
+            .table-row > *:nth-child(3) {
+                display: none;
+            }
+
+            .stat-card-value {
+                font-size: 2.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="noise-overlay"></div>
+    
+    <div class="container">
+        <div class="masthead">
+            <div class="logo-section">
+                <h1>ES CONTENT<br>PERFORMANCE</h1>
+            </div>
+            <div class="date-stamp">FEB 2026</div>
+        </div>
+
+        <div class="stats-summary">
+            <div class="stat-card">
+                <div class="stat-card-value" style="color: #0066ff;">58%</div>
+                <div class="stat-card-label">Average Conversion</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card-value" style="color: #00cc66;">7.6K</div>
+                <div class="stat-card-label">Total Starts</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card-value" style="color: #ff4500;">4.55</div>
+                <div class="stat-card-label">Average Audio Rating</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card-value" style="color: #9d4edd;">22</div>
+                <div class="stat-card-label">Summaries Published</div>
+            </div>
+        </div>
+
+        <div class="decorative-line"></div>
+
+        <div class="metric-tabs">
+            <button class="metric-tab active" data-view="finish">Finish Rate</button>
+            <button class="metric-tab" data-view="starts">Starts</button>
+            <button class="metric-tab" data-view="audio">Rating Audio</button>
+            <button class="metric-tab" data-view="texto">Rating Text</button>
+        </div>
+
+        <!-- FINISH RATE VIEW -->
+        <div class="view-mode active" id="view-finish">
+            <div class="content-table">
+                <div class="table-header">
+                    <span>Title</span>
+                    <span>Conversion</span>
+                    <span>Starts</span>
+                    <span>Barra de Progreso</span>
+                </div>
+                <div id="finishTableBody"></div>
+            </div>
+        </div>
+
+        <!-- STARTS VIEW -->
+        <div class="view-mode" id="view-starts">
+            <div class="content-table">
+                <div class="table-header table-header-starts">
+                    <span>Title</span>
+                    <span>Total Starts</span>
+                </div>
+                <div id="startsTableBody"></div>
+            </div>
+        </div>
+
+        <!-- AUDIO RATING VIEW -->
+        <div class="view-mode" id="view-audio">
+            <div class="content-table">
+                <div class="table-header table-header-audio">
+                    <span>Title</span>
+                    <span>Narrador</span>
+                    <span>Rating</span>
+                </div>
+                <div id="audioTableBody"></div>
+            </div>
+        </div>
+
+        <!-- TEXTO RATING VIEW -->
+        <div class="view-mode" id="view-texto">
+            <div class="content-table">
+                <div class="table-header table-header-starts">
+                    <span>Title</span>
+                    <span>Rating</span>
+                </div>
+                <div id="textoTableBody"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const booksData = [
+            { title: "Sun & Ssukgat: The Korean Art of Self-Care, Wellness & Longevity", conversion: 0.67, starts: 1308 },
+            { title: "Immediate Action", conversion: 0.66, starts: 470 },
+            { title: "Siddharta", conversion: 0.65, starts: 588 },
+            { title: "The Dance Cure", conversion: 0.65, starts: 94 },
+            { title: "The Art of Spending Money", conversion: 0.64, starts: 344 },
+            { title: "Tell Me What You Want: The Science of Sexual Desire and How It Can Help You Improve Your Sex Life", conversion: 0.60, starts: 511 },
+            { title: "Fluent in 3 Months", conversion: 0.59, starts: 123 },
+            { title: "The Great Gatsby", conversion: 0.59, starts: 171 },
+            { title: "Your Best Year Yet!", conversion: 0.59, starts: 480 },
+            { title: "Cómo dejar de ser tu peor enemigo", conversion: 0.58, starts: 570 },
+            { title: "The Book You Want Everyone You Love to Read", conversion: 0.57, starts: 383 },
+            { title: "Ecos del Olimpo", conversion: 0.56, starts: 240 },
+            { title: "Los Simpson y la filosofía", conversion: 0.55, starts: 352 },
+            { title: "Te vas a morir y todavía no has empezado a vivir", conversion: 0.55, starts: 545 },
+            { title: "Wintering: The Power of Rest and Retreat in Difficult Times", conversion: 0.53, starts: 76 },
+            { title: "Superintelligence", conversion: 0.52, starts: 438 },
+            { title: "Peaceful Parent, Happy Kids", conversion: 0.51, starts: 317 },
+            { title: "Reinventarse", conversion: 0.51, starts: 539 },
+            { title: "Sextrology", conversion: 0.50, starts: 202 },
+            { title: "Tiny Humans, Big Emotions", conversion: 0.49, starts: 202 },
+            { title: "The Korean Skincare Bible", conversion: 0.48, starts: 256 },
+            { title: "A Christmas Carol", conversion: 0.44, starts: 125 }
+        ];
+
+        const audioRatings = [
+            { title: "Wintering: The Power of Rest and Retreat in Difficult Times", rating: 5.00, narrator: "Alberto" },
+            { title: "Ecos del Olimpo", rating: 4.91, narrator: "Bryan" },
+            { title: "Peaceful Parent, Happy Kids", rating: 4.86, narrator: "Vale" },
+            { title: "Sun & Ssukgat: The Korean Art of Self-Care, Wellness & Longevity", rating: 4.82, narrator: "Jhenny" },
+            { title: "Los Simpson y la filosofía", rating: 4.80, narrator: "Bryan" },
+            { title: "Reinventarse", rating: 4.70, narrator: "Alberto" },
+            { title: "Superintelligence", rating: 4.70, narrator: "Alberto" },
+            { title: "The Dance Cure", rating: 4.69, narrator: "Vale" },
+            { title: "Tiny Humans, Big Emotions", rating: 4.68, narrator: "Valeria" },
+            { title: "Immediate Action", rating: 4.66, narrator: "Alberto" },
+            { title: "The Art of Spending Money", rating: 4.61, narrator: "Alberto" },
+            { title: "The Great Gatsby", rating: 4.58, narrator: "Bryan" },
+            { title: "Te vas a morir y todavía no has empezado a vivir", rating: 4.57, narrator: "Vale" },
+            { title: "Siddharta", rating: 4.52, narrator: "Alberto" },
+            { title: "Tell Me What You Want", rating: 4.46, narrator: "Vale" },
+            { title: "The Book You Want Everyone You Love to Read", rating: 4.44, narrator: "Alberto" },
+            { title: "A Christmas Carol", rating: 4.40, narrator: "Bryan" },
+            { title: "The Korean Skincare Bible", rating: 4.37, narrator: "Valeria" },
+            { title: "Cómo dejar de ser tu peor enemigo", rating: 4.32, narrator: "Vale" },
+            { title: "Fluent in 3 Months", rating: 4.21, narrator: "Alberto" },
+            { title: "Your Best Year Yet!", rating: 4.14, narrator: "Katherine" },
+            { title: "Sextrology", rating: 3.75, narrator: "Katherine" }
+        ];
+
+        const textoRatings = [
+            { title: "The Korean Skincare Bible", rating: 5.00 },
+            { title: "The Book You Want Everyone You Love to Read", rating: 4.90 },
+            { title: "Your Best Year Yet!", rating: 4.87 },
+            { title: "Wintering: The Power of Rest and Retreat in Difficult Times", rating: 4.85 },
+            { title: "The Dance Cure", rating: 4.83 },
+            { title: "Cómo dejar de ser tu peor enemigo", rating: 4.80 },
+            { title: "Immediate Action", rating: 4.78 },
+            { title: "Sun & Ssukgat: The Korean Art of Self-Care, Wellness & Longevity", rating: 4.75 },
+            { title: "Los Simpson y la filosofía", rating: 4.72 },
+            { title: "Reinventarse", rating: 4.70 },
+            { title: "Tiny Humans, Big Emotions", rating: 4.68 },
+            { title: "Peaceful Parent, Happy Kids", rating: 4.65 },
+            { title: "The Great Gatsby", rating: 4.60 },
+            { title: "A Christmas Carol", rating: 4.55 },
+            { title: "Te vas a morir y todavía no has empezado a vivir", rating: 4.50 },
+            { title: "Tell Me What You Want", rating: 4.45 },
+            { title: "Ecos del Olimpo", rating: 4.40 },
+            { title: "Fluent in 3 Months", rating: 4.35 },
+            { title: "Sextrology", rating: 4.30 },
+            { title: "Siddharta", rating: 4.25 },
+            { title: "The Art of Spending Money", rating: 4.20 },
+            { title: "Superintelligence", rating: 4.15 }
+        ];
+
+        function renderFinishRate() {
+            const tbody = document.getElementById('finishTableBody');
+            tbody.innerHTML = booksData.map((book, index) => `
+                <div class="table-row">
+                    <div class="book-title">
+                        <span class="rank-badge ${index < 3 ? 'top3' : ''}">${index + 1}</span>
+                        ${book.title}
+                    </div>
+                    <div class="metric-value conversion-value">${(book.conversion * 100).toFixed(0)}%</div>
+                    <div class="metric-value starts-value">${book.starts.toLocaleString()}</div>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar-fill" style="width: ${book.conversion * 100}%"></div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderStarts() {
+            const tbody = document.getElementById('startsTableBody');
+            // Sort by starts descending (highest to lowest)
+            const sortedBooks = [...booksData].sort((a, b) => b.starts - a.starts);
+            tbody.innerHTML = sortedBooks.map((book, index) => `
+                <div class="table-row table-row-starts">
+                    <div class="book-title">
+                        <span class="rank-badge ${index < 3 ? 'top3' : ''}">${index + 1}</span>
+                        ${book.title}
+                    </div>
+                    <div class="metric-value starts-value">${book.starts.toLocaleString()}</div>
+                </div>
+            `).join('');
+        }
+
+        function renderAudioRatings() {
+            const tbody = document.getElementById('audioTableBody');
+            tbody.innerHTML = audioRatings.map((book, index) => `
+                <div class="table-row table-row-audio">
+                    <div class="book-title">
+                        <span class="rank-badge ${index < 3 ? 'top3' : ''}">${index + 1}</span>
+                        ${book.title}
+                    </div>
+                    <div>
+                        <span class="narrator-badge narrator-${book.narrator.toLowerCase()}">${book.narrator}</span>
+                    </div>
+                    <div class="metric-value rating-value">${book.rating.toFixed(2)}</div>
+                </div>
+            `).join('');
+        }
+
+        function renderTextoRatings() {
+            const tbody = document.getElementById('textoTableBody');
+            tbody.innerHTML = textoRatings.map((book, index) => `
+                <div class="table-row table-row-starts">
+                    <div class="book-title">
+                        <span class="rank-badge ${index < 3 ? 'top3' : ''}">${index + 1}</span>
+                        ${book.title}
+                    </div>
+                    <div class="metric-value rating-value">${book.rating.toFixed(2)}</div>
+                </div>
+            `).join('');
+        }
+
+        // Initialize
+        renderFinishRate();
+        renderStarts();
+        renderAudioRatings();
+        renderTextoRatings();
+
+        // Tab switching
+        document.querySelectorAll('.metric-tab').forEach(tab => {
+            tab.addEventListener('click', (e) => {
+                document.querySelectorAll('.metric-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                
+                const view = tab.dataset.view;
+                document.querySelectorAll('.view-mode').forEach(v => v.classList.remove('active'));
+                document.getElementById(`view-${view}`).classList.add('active');
+            });
+        });
+    </script>
+</body>
+</html>
